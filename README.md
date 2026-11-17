@@ -75,6 +75,20 @@ The script is installed inside the skill folder. Without hooks the agent cannot 
 - Add `--agent <name>` before `run` to keep the mode file in `~/.<name>/` instead of `~/.agents/`.
 - Skill only (no hooks): use the `/lid-guard <mode>` skill. It will run `acquire` before long work and `release` after, on a best-effort basis.
 
+### Manual script
+
+[`lid-guard.sh`](lid-guard.sh) in the repo root is a standalone script for turning the guard on and off by hand, independent of any agent or hook. It needs only `systemd-inhibit`.
+
+You can use it without the agent plugin as a standalone script to prevent your laptop from sleeping.
+
+```sh
+./lid-guard.sh on       # keep the machine awake with the lid closed
+./lid-guard.sh off      # back to normal
+./lid-guard.sh status
+```
+
+It holds its own inhibitor and creates `~/.lid-guard` while on. It does not share state with the agent modes above.
+
 ## How it works (Claude Code and Codex)
 
 | Hook               | Action                                                                      |
