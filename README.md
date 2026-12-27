@@ -1,38 +1,25 @@
 # Lid guard
 
-![version](https://img.shields.io/badge/version-1.0.0-blue)
-![platform](https://img.shields.io/badge/platform-Linux-informational?logo=linux&logoColor=white)
-![Claude Code](https://img.shields.io/badge/Claude%20Code-plugin-D97757)
-![Codex](https://img.shields.io/badge/Codex-plugin-000000)
-![Agent Skills](https://img.shields.io/badge/Agent%20Skills-npx%20skills%20add-success)
+[![version](https://badgen.net/github/tag/duckysmacky/lid-guard-plugin?label=version&color=blue)](https://github.com/duckysmacky/lid-guard-plugin/releases/latest)
 
-Keeps a Linux laptop awake with the lid closed while an AI coding agent works. Plugin with hooks for Claude Code and Codex, skill + script for any other agent.
+> Keeps a Linux laptop awake with the lid closed while an AI coding agent works, using a systemd-logind inhibitor lock. Modes: off, task, session.
 
-## Modes
+Plugin with hooks for Claude Code, Codex and Antigravity, skill + script for any other agent.
 
-Set with `/lid-guard <mode>` (`$lid-guard <mode>` on Codex), `/lid-guard` alone shows the status.
+## Skills
 
-| Mode      | Behaviour                                                                                 |
-|-----------|-------------------------------------------------------------------------------------------|
-| `off`     | Does nothing.                                                                             |
-| `task`    | Lock held while a prompt is being worked on, released when the agent stops.               |
-| `session` | Lock taken on the first prompt and held until the agent exits. **Default.** You can prompt again with the lid closed. Battery drains while the lid stays closed. |
+| Skill | What it does |
+| --- | --- |
+| `lid-guard` | Shows or sets the lid guard mode. |
 
-The mode is a one-word file that survives restarts:
+### Usage
 
-| Agent             | File                               |
-|-------------------|------------------------------------|
-| Claude Code       | `~/.claude/lid-guard-mode`         |
-| Codex             | `~/.codex/lid-guard-mode`          |
-| other (default)   | `~/.agents/lid-guard-mode`         |
-| `--agent <name>`  | `~/.<name>/lid-guard-mode`         |
+*In Codex the skill is invoked as `$lid-guard` instead of `/lid-guard`*
 
-`LID_GUARD_MODE=off|task|session` overrides the file.
-
-## Requirements
-
-- `systemd-inhibit` (without systemd the hooks are silent no-ops)
-- `jq`
+```
+/lid-guard            # show the status
+/lid-guard task       # or session, off
+```
 
 ## Install
 
@@ -45,7 +32,7 @@ claude plugin marketplace add duckysmacky/duckysmacky-plugin-marketplace
 claude plugin install lid-guard@duckysmacky
 ```
 
-The plugin also ships a dashboard mod (Claude Code only): one line above the prompt with the lock status (`● held` / `● idle` / `● off`) and clickable `off` `task` `session` toggles. Collapse it with the `[-]` at the right or ctrl+x ctrl+a. Codex ignores it.
+The plugin also ships a dashboard mod (Claude Code only): one line above the prompt with the lock status (`● held` / `● idle` / `● off`) and clickable `off` `task` `session` toggles. Collapse it with the `[-]` at the right or ctrl+x ctrl+a. Codex and Antigravity do not get it.
 
 ### Codex
 
@@ -54,6 +41,16 @@ Plugin: hooks plus the `$lid-guard` skill
 ```
 codex plugin marketplace add duckysmacky/duckysmacky-plugin-marketplace
 codex plugin add lid-guard@duckysmacky
+```
+
+Trust the hooks once in `/hooks`, and again after any change to them.
+
+### Antigravity
+
+Plugin: hooks plus the skill. Antigravity does not support third-party marketplaces, so install straight from the repository:
+
+```
+agy plugin install https://github.com/duckysmacky/lid-guard-plugin
 ```
 
 ### Other agents
@@ -75,7 +72,32 @@ The script is installed inside the skill folder. Without hooks the agent cannot 
 - Add `--agent <name>` before `run` to keep the mode file in `~/.<name>/` instead of `~/.agents/`.
 - Skill only (no hooks): use the `/lid-guard <mode>` skill. It will run `acquire` before long work and `release` after, on a best-effort basis.
 
-### Manual script
+## Modes
+
+| Mode      | Behaviour                                                                                 |
+|-----------|-------------------------------------------------------------------------------------------|
+| `off`     | Does nothing.                                                                             |
+| `task`    | Lock held while a prompt is being worked on, released when the agent stops.               |
+| `session` | Lock taken on the first prompt and held until the agent exits. **Default.** You can prompt again with the lid closed. Battery drains while the lid stays closed. |
+
+The mode is a one-word file that survives restarts:
+
+| Agent             | File                               |
+|-------------------|------------------------------------|
+| Claude Code       | `~/.claude/lid-guard-mode`         |
+| Codex             | `~/.codex/lid-guard-mode`          |
+| Antigravity       | `~/.gemini/lid-guard-mode`         |
+| other (default)   | `~/.agents/lid-guard-mode`         |
+| `--agent <name>`  | `~/.<name>/lid-guard-mode`         |
+
+`LID_GUARD_MODE=off|task|session` overrides the file.
+
+## Requirements
+
+- `systemd-inhibit` (without systemd the hooks are silent no-ops)
+- `jq`
+
+## Manual script
 
 [`lid-guard.sh`](lid-guard.sh) in the repo root is a standalone script for turning the guard on and off by hand, independent of any agent or hook. It needs only `systemd-inhibit`.
 
@@ -89,7 +111,9 @@ You can use it without the agent plugin as a standalone script to prevent your l
 
 It holds its own inhibitor and creates `~/.lid-guard` while on. It does not share state with the agent modes above.
 
-## How it works (Claude Code and Codex)
+## How it works
+
+Hooks on Claude Code and Codex:
 
 | Hook               | Action                                                                      |
 |--------------------|-----------------------------------------------------------------------------|
@@ -97,6 +121,8 @@ It holds its own inhibitor and creates `~/.lid-guard` while on. It does not shar
 | `PostToolUse`      | acquire again (no-op if the lock is fresh), so a mode switch mid-turn heals |
 | `Stop`, `Interrupt`| release the lock in `task` mode, keep it in `session` mode                  |
 | `SessionEnd`       | release the lock in every mode (exit, `/clear`, resume)                     |
+
+Antigravity uses its own hooks (`hooks.json` in the repo root), which run the same script with `--agent gemini`.
 
 - `task` locks are bounded leases (`LID_GUARD_LEASE_SECONDS`, default 1800), renewed on activity, so a missed `Stop` (Esc, crash) expires instead of leaking.
 - `session` locks are tied to the agent process (`tail --pid`), so exiting or killing the agent releases them.
