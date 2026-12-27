@@ -1,0 +1,59 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # The runner has no login session, so logind only lets root take these locks
+      - run: sudo bash tests/lid-guard.test.sh
+
+  draft-release:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check manifest versions
+        run: |
+          for manifest in .*-plugin/plugin.json; do
+            version=$(jq -er .version "$manifest")
+            if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+              echo "::error file=$manifest::version $version does not match tag $GITHUB_REF_NAME"
+              exit 1
+            fi
+          done
+      - name: Write release notes template
+        run: |
+          cat <<EOF > release-notes.md
+          # Release $GITHUB_REF_NAME
+
+          <!-- Release description -->
+
+          ## Changelog
+
+          <!-- Fill out changelog -->
+
+          ## Install
+
+          \`\`\`sh
+          claude plugin marketplace add duckysmacky/duckysmacky-plugin-marketplace
+          claude plugin install lid-guard@duckysmacky
+          \`\`\`
+
+          \`\`\`sh
+          codex plugin marketplace add duckysmacky/duckysmacky-plugin-marketplace
+          codex plugin add lid-guard@duckysmacky
+          \`\`\`
+
+          See README.md for Antigravity and other agents.
+          EOF
+      - run: gh release create "$GITHUB_REF_NAME" --draft --title "$GITHUB_REF_NAME - Release" --notes-file release-notes.md
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
