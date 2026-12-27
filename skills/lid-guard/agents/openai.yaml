@@ -1,0 +1,4 @@
+interface:
+  display_name: "Lid Guard"
+  short_description: "Keep Linux laptop awake when lid closes"
+  default_prompt: "Use $lid-guard to check or set my lid-guard mode."
