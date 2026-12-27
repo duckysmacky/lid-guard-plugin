@@ -57,14 +57,14 @@ get_mode()
     case "$mode" in off|task|session) echo "$mode" ;; *) echo session ;; esac
 }
 
-# The agent process the session lock is tied to: nearest claude/codex ancestor.
+# The agent process the session lock is tied to: nearest agent ancestor.
 agent_pid()
 {
     [[ ${LID_GUARD_AGENT_PID:-} =~ ^[0-9]+$ ]] && { echo "$LID_GUARD_AGENT_PID"; return; }
     local pid=$PPID comm
     while (( pid > 1 )); do
         comm="$(cat "/proc/$pid/comm" 2>/dev/null)" || break
-        case "$comm" in claude|codex|"${agent:-?}") echo "$pid"; return ;; esac
+        case "$comm" in claude|codex|agy|antigravity|language_server|"${agent:-?}") echo "$pid"; return ;; esac
         pid="$(ps -o ppid= -p "$pid" 2>/dev/null | tr -d ' ')"
     done
     echo "$PPID"
@@ -74,7 +74,7 @@ get_session_id()
 {
     local id=""
     if [[ ! -t 0 ]]; then
-        id="$(timeout 1 cat 2>/dev/null | jq -r '.session_id // empty' 2>/dev/null)"
+        id="$(timeout 1 cat 2>/dev/null | jq -r '.session_id // .conversationId // empty' 2>/dev/null)"
     fi
     id="${id:-generic-$(agent_pid)}"
     echo "${id//[^A-Za-z0-9_-]/_}"

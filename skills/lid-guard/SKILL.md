@@ -12,7 +12,7 @@ Run `scripts/lid-guard.sh` (it sits next to this file) and show its output verba
 - `off`, `task` or `session`: `scripts/lid-guard.sh set <mode>`
 - Anything else: tell the user the valid modes.
 
-Add `--agent claude` or `--agent codex` before the subcommand if you are Claude Code or Codex. Otherwise add `--agent <your name>` if you keep config in `~/.<your name>/`, or omit it (mode file is then `~/.agents/lid-guard-mode`).
+Add `--agent claude`, `--agent codex` or `--agent gemini` before the subcommand if you are Claude Code, Codex or Antigravity. Otherwise add `--agent <your name>` if you keep config in `~/.<your name>/`, or omit it (mode file is then `~/.agents/lid-guard-mode`).
 
 | Mode | Effect |
 |------|--------|

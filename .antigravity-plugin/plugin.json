@@ -1,0 +1,22 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "lid-guard",
+  "displayName": "Lid Guard",
+  "version": "1.0.1",
+  "description": "Keeps a Linux laptop awake with the lid closed while an AI coding agent works, using a systemd-logind inhibitor lock. Modes: off, task, session.",
+  "author": {
+    "name": "duckysmacky",
+    "url": "https://github.com/duckysmacky"
+  },
+  "homepage": "https://github.com/duckysmacky/lid-guard-plugin",
+  "repository": "https://github.com/duckysmacky/lid-guard-plugin",
+  "license": "MIT",
+  "keywords": [
+    "systemd",
+    "logind",
+    "suspend",
+    "lid",
+    "hooks",
+    "linux"
+  ]
+}

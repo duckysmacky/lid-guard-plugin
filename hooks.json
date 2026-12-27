@@ -1,0 +1,30 @@
+{
+  "lid-guard": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "./skills/lid-guard/scripts/lid-guard.sh --agent gemini acquire && printf '{}\\n'",
+        "timeout": 5
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./skills/lid-guard/scripts/lid-guard.sh --agent gemini acquire && printf '{}\\n'",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "./skills/lid-guard/scripts/lid-guard.sh --agent gemini release --on-stop && printf '{\"decision\":\"allow\"}\\n'",
+        "timeout": 5
+      }
+    ]
+  }
+}
